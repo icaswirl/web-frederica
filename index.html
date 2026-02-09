@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aksara Digital - Master Bahasa Indonesia</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
+        
+        body {
+            font-family: 'Plus+Jakarta+Sans', sans-serif;
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-serif { font-family: 'Lora', serif; }
+
+        /* Glassmorphism Utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-strong {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop { animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .shake { animation: shake 0.3s ease-in-out; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+    </style>
+</head>
+<body class="selection:bg-orange-500 selection:text-white">
+
+    <div id="app" class="min-h-screen flex flex-col"></div>
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // --- 1. DATABASE & CONFIG ---
+        
+        const MATERIALS_DB = [
+            {
+                id: "huruf-kapital",
+                title: "Penggunaan Huruf Kapital",
+                category: "Ejaan",
+                content: `
+                    <p class="mb-4">Huruf kapital tidak hanya digunakan di awal kalimat saja. Berikut aturan penting PUEBI yang sering salah:</p>
+                    <ul class="list-disc pl-5 space-y-2 mb-4">
+                        <li><strong>Awal Kalimat:</strong> Huruf pertama pada awal kalimat. <br><em class="text-slate-400">Contoh: Dia membaca buku.</em></li>
+                        <li><strong>Nama Orang:</strong> Termasuk julukan. <br><em class="text-slate-400">Contoh: Amir Hamzah, Jenderal Kancil.</em></li>
+                        <li><strong>Nama Geografi:</strong> Jika diikuti nama tempat spesifik. <br><em class="text-slate-400">Contoh: Pulau Bali, Sungai Musi (Tapi: makan pisang ambon, mandi di kali).</em></li>
+                        <li><strong>Jabatan:</strong> Jika diikuti nama orang. <br><em class="text-slate-400">Contoh: Gubernur Jawa Barat (Tapi: Ayahnya seorang gubernur).</em></li>
+                    </ul>
+                    <div class="bg-blue-500/10 p-4 rounded-xl border border-blue-500/20">
+                        <strong class="text-blue-400">Tips:</strong> Jangan gunakan huruf kapital untuk nama bangsa, suku, dan bahasa jika dipakai sebagai bentuk dasar kata turunan. Contoh: "mengindonesiakan".
+                    </div>
+                `
+            },
+            {
+                id: "tanda-baca",
+                title: "Tanda Baca: Titik & Koma",
+                category: "Tanda Baca",
+                content: `
+                    <p class="mb-4">Tanda baca menentukan intonasi dan makna. Kesalahan kecil bisa mengubah arti.</p>
+                    <h3 class="font-bold text-lg mb-2 text-orange-300">Tanda Titik (.)</h3>
+                    <ul class="list-disc pl-5 space-y-2 mb-4">
+                        <li>Dipakai pada akhir kalimat pernyataan.</li>
+                        <li>Dipakai untuk memisahkan angka jam, menit, dan detik. (01.35.20)</li>
+                        <li><strong>TIDAK</strong> dipakai pada akhir judul yang merupakan kepala karangan.</li>
+                    </ul>
+                    <h3 class="font-bold text-lg mb-2 text-orange-300">Tanda Koma (,)</h3>
+                    <ul class="list-disc pl-5 space-y-2 mb-4">
+                        <li>Dipakai di antara unsur-unsur dalam pemerian (satu, dua, dan tiga).</li>
+                        <li>Dipakai sebelum kata penghubung: <em>tetapi, melainkan, sedangkan</em>.</li>
+                        <li>Dipakai di belakang kata penghubung antarkalimat: <em>Oleh karena itu, Jadi, ...</em></li>
+                    </ul>
+                `
+            },
+            {
+                id: "kalimat-efektif",
+                title: "Kalimat Efektif & Hemat Kata",
+                category: "Sintaksis",
+                content: `
+                    <p class="mb-4">Kalimat efektif adalah kalimat yang dapat mengungkapkan gagasan penutur secara tepat dan dapat dipahami pendengar secara tepat pula.</p>
+                    <h3 class="font-bold text-lg mb-2 text-purple-300">Ciri-ciri Utama:</h3>
+                    <ol class="list-decimal pl-5 space-y-2 mb-4">
+                        <li><strong>Kesepadanan:</strong> Memiliki Subjek dan Predikat yang jelas. Jangan gunakan kata depan (di, ke, bagi) sebelum Subjek.</li>
+                        <li><strong>Kehematan:</strong> Hindari pleonasme (pemborosan kata).
+                            <ul class="list-disc pl-5 mt-1 text-slate-400">
+                                <li>Salah: Para hadirin sekalian (Jamak ganda).</li>
+                                <li>Benar: Hadirin yang terhormat.</li>
+                                <li>Salah: Agar supaya (Sinonim ganda).</li>
+                                <li>Benar: Agar atau Supaya (pilih satu).</li>
+                            </ul>
+                        </li>
+                        <li><strong>Kelogisan:</strong> Makna kalimat masuk akal. <br><em>Salah: Waktu dan tempat kami persilakan. (Siapa yang dipersilakan? Waktu?)</em> <br><em>Benar: Kepada Bapak X, kami persilakan.</em></li>
+                    </ol>
+                `
+            }
+        ];
+
+        const KBBI_DB = {
+            "aktivitas": { def: "Kegiatan kerja.", typo: ["aktifitas"], type: "Nomina", difficulty: 1 },
+            "analisis": { def: "Penyelidikan peristiwa.", typo: ["analisa"], type: "Nomina", difficulty: 1 },
+            "antre": { def: "Menunggu giliran.", typo: ["antri"], type: "Verba", difficulty: 1 },
+            "apotek": { def: "Tempat obat.", typo: ["apotik"], type: "Nomina", difficulty: 1 },
+            "asas": { def: "Hukum dasar.", typo: ["azaz", "azas"], type: "Nomina", difficulty: 2 },
+            "atlet": { def: "Olahragawan.", typo: ["atlit"], type: "Nomina", difficulty: 1 },
+            "baterai": { def: "Himpunan tenaga listrik.", typo: ["batrai", "batere"], type: "Nomina", difficulty: 1 },
+            "berpikir": { def: "Menggunakan akal.", typo: ["berfikir"], type: "Verba", difficulty: 1 },
+            "bus": { def: "Kendaraan besar.", typo: ["bis"], type: "Nomina", difficulty: 1 },
+            "cabai": { def: "Tanaman pedas.", typo: ["cabe"], type: "Nomina", difficulty: 1 },
+            "cedera": { def: "Luka/cacat.", typo: ["cidera"], type: "Nomina", difficulty: 2 },
+            "cokelat": { def: "Makanan dari kakao.", typo: ["coklat"], type: "Nomina", difficulty: 1 },
+            "desain": { def: "Rancangan.", typo: ["design"], type: "Nomina", difficulty: 1 },
+            "diagnosis": { def: "Penentuan penyakit.", typo: ["diagnosa"], type: "Nomina", difficulty: 2 },
+            "efektif": { def: "Manjur/ada efek.", typo: ["efektip"], type: "Adjektiva", difficulty: 1 },
+            "ekstrem": { def: "Paling ujung/keras.", typo: ["ekstrim"], type: "Adjektiva", difficulty: 2 },
+            "foto": { def: "Gambar potret.", typo: ["photo"], type: "Nomina", difficulty: 1 },
+            "hakikat": { def: "Inti dasar.", typo: ["hakekat"], type: "Nomina", difficulty: 2 },
+            "hierarki": { def: "Urutan tingkatan.", typo: ["hirarki"], type: "Nomina", difficulty: 3 },
+            "ijazah": { def: "Tanda tamat belajar.", typo: ["ijasah"], type: "Nomina", difficulty: 2 },
+            "izin": { def: "Pernyataan mengabulkan.", typo: ["ijin"], type: "Nomina", difficulty: 1 },
+            "jadwal": { def: "Pembagian waktu.", typo: ["jadual"], type: "Nomina", difficulty: 1 },
+            "konkret": { def: "Nyata; berwujud.", typo: ["kongkrit", "konkrit"], type: "Adjektiva", difficulty: 3 },
+            "kualitas": { def: "Tingkat baik buruk.", typo: ["kwalitas"], type: "Nomina", difficulty: 2 },
+            "kuitansi": { def: "Bukti penerimaan uang.", typo: ["kwitansi"], type: "Nomina", difficulty: 2 },
+            "lubang": { def: "Liang.", typo: ["lobang"], type: "Nomina", difficulty: 1 },
+            "makhluk": { def: "Ciptaan Tuhan.", typo: ["mahluk"], type: "Nomina", difficulty: 2 },
+            "miliar": { def: "Seribu juta.", typo: ["milyar"], type: "Numera", difficulty: 1 },
+            "napas": { def: "Udara.", typo: ["nafas"], type: "Nomina", difficulty: 1 },
+            "nasihat": { def: "Petunjuk baik.", typo: ["nasehat"], type: "Nomina", difficulty: 1 },
+            "objek": { def: "Sasaran.", typo: ["obyek"], type: "Nomina", difficulty: 2 },
+            "paham": { def: "Mengerti.", typo: ["faham"], type: "Verba", difficulty: 1 },
+            "praktik": { def: "Pelaksanaan nyata.", typo: ["praktek"], type: "Nomina", difficulty: 1 },
+            "risiko": { def: "Akibat buruk.", typo: ["resiko"], type: "Nomina", difficulty: 1 },
+            "saksama": { def: "Teliti.", typo: ["seksama"], type: "Adjektiva", difficulty: 3 },
+            "sekretaris": { def: "Pengurus surat.", typo: ["sekertaris"], type: "Nomina", difficulty: 2 },
+            "silakan": { def: "Sudilah kiranya.", typo: ["silahkan"], type: "Verba", difficulty: 2 },
+            "sistem": { def: "Perangkat teratur.", typo: ["sistim"], type: "Nomina", difficulty: 1 },
+            "standardisasi": { def: "Penyesuaian bentuk.", typo: ["standarisasi"], type: "Nomina", difficulty: 3 },
+            "teknik": { def: "Cara membuat.", typo: ["tehnik"], type: "Nomina", difficulty: 1 },
+            "telur": { def: "Benda dari unggas.", typo: ["telor"], type: "Nomina", difficulty: 1 },
+            "zaman": { def: "Waktu panjang.", typo: ["jaman"], type: "Nomina", difficulty: 1 }
+        };
+
+        const SLANG_DB = {
+            "yg": "yang", "gk": "tidak", "gak": "tidak", "ga": "tidak", "nggak": "tidak",
+            "aq": "aku", "gw": "saya", "lo": "kamu", "lu": "kamu", "sy": "saya",
+            "kpn": "kapan", "gmn": "bagaimana", "sdh": "sudah", "blm": "belum",
+            "makasih": "terima kasih", "tq": "terima kasih", "klo": "kalau", "jgn": "jangan",
+            "bgt": "sangat", "km": "kamu", "utk": "untuk", "dgn": "dengan", "krn": "karena"
+        };
+
+        const CHARACTERS = [
+            { id: 'dog', name: 'Si Setia', stages: ['🐶', '🐕', '🦮', '🎓'], color: 'from-orange-400 to-red-500', desc: "Teman setia yang selalu menyemangati." },
+            { id: 'cat', name: 'Si Cerdik', stages: ['🐱', '🐈', '😻', '👑'], color: 'from-yellow-400 to-orange-500', desc: "Penuh rasa ingin tahu dan teliti." },
+            { id: 'bear', name: 'Si Tangguh', stages: ['🧸', '🐻', '🐼', '🥋'], color: 'from-amber-700 to-amber-900', desc: "Kuat menghadapi soal sulit." },
+            { id: 'robot', name: 'Si Tekno', stages: ['🤖', '👾', '🦾', '🚀'], color: 'from-cyan-400 to-blue-600', desc: "Memproses kata secepat kilat." },
+            { id: 'fox', name: 'Si Gesit', stages: ['🦊', '👘', '🧙', '🌟'], color: 'from-rose-400 to-pink-600', desc: "Cepat dan cerdas menyusun strategi." },
+            { id: 'owl', name: 'Si Bijak', stages: ['🦉', '📜', '🎓', '🏛️'], color: 'from-slate-500 to-slate-700', desc: "Penjaga ilmu pengetahuan." },
+            { id: 'elephant', name: 'Si Hebat', stages: ['🐘', '🎪', '🎖️', '👑'], color: 'from-emerald-500 to-teal-700', desc: "Memiliki ingatan yang sangat kuat." },
+            { id: 'dolphin', name: 'Si Riang', stages: ['🐬', '🌊', '🏄', '🧜'], color: 'from-sky-400 to-indigo-500', desc: "Belajar sambil bermain air." }
+        ];
+
+        // --- 2. STATE MANAGEMENT ---
+
+        let state = {
+            view: localStorage.getItem('aksara_view') || 'charSelect', 
+            xp: Number(localStorage.getItem('aksara_xp')) || 0,
+            selectedChar: localStorage.getItem('aksara_char') || null,
+            petName: localStorage.getItem('aksara_petName') || '',
+            activeTab: 'kamus', // 'kamus' | 'materi' | 'tantangan'
+            subTabKamus: 'cek', // 'cek' | 'fix' | 'spok'
+            quizQuestion: null,
+            dailyCount: Number(localStorage.getItem('aksara_daily_count') || 0),
+            lastPlayed: localStorage.getItem('aksara_last_played') || ''
+        };
+
+        // Reset daily count if new day
+        const today = new Date().toDateString();
+        if (state.lastPlayed !== today) {
+            state.dailyCount = 0;
+            state.lastPlayed = today;
+            localStorage.setItem('aksara_last_played', today);
+            localStorage.setItem('aksara_daily_count', 0);
+        }
+
+        const appContainer = document.getElementById('app');
+
+        // --- 3. HELPER FUNCTIONS ---
+
+        function saveState() {
+            localStorage.setItem('aksara_view', state.view);
+            localStorage.setItem('aksara_xp', state.xp);
+            localStorage.setItem('aksara_daily_count', state.dailyCount);
+            if(state.selectedChar) localStorage.setItem('aksara_char', state.selectedChar);
+            if(state.petName) localStorage.setItem('aksara_petName', state.petName);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const color = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+            toast.className = `${color} text-white px-4 py-3 rounded-xl shadow-lg font-bold text-sm transform transition-all duration-300 translate-x-full flex items-center gap-2`;
+            toast.innerHTML = type === 'success' ? `<i data-lucide="check-circle" class="w-5 h-5"></i> ${message}` : `<i data-lucide="x-circle" class="w-5 h-5"></i> ${message}`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            requestAnimationFrame(() => toast.classList.remove('translate-x-full'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- 4. RENDERERS ---
+
+        function render() {
+            appContainer.innerHTML = '';
+            
+            if (!state.selectedChar) state.view = 'charSelect';
+
+            if (state.view === 'charSelect') {
+                renderCharSelect();
+            } else {
+                renderDashboard();
+            }
+            lucide.createIcons();
+        }
+
+        function renderCharSelect() {
+            const html = `
+                <div class="flex-1 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+                    <div class="absolute bottom-0 right-0 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
+
+                    <div class="text-center mb-10 relative z-10 animate-pop">
+                        <h1 class="text-5xl md:text-6xl font-black tracking-tight mb-2">AKSARA<span class="text-orange-400">DIGITAL</span></h1>
+                        <p class="text-slate-400 text-lg">Pilih teman belajarmu hari ini.</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-6xl w-full relative z-10 overflow-y-auto max-h-[60vh] pr-2 pb-10">
+                        ${CHARACTERS.map((char, index) => `
+                            <button onclick="actions.selectChar('${char.id}')" 
+                                class="glass p-5 rounded-[2rem] text-left transition-all duration-300 hover:scale-105 hover:bg-white/5 border-2 ${state.selectedChar === char.id ? 'border-orange-500 bg-white/5 ring-4 ring-orange-500/20' : 'border-transparent'} animate-pop" style="animation-delay: ${index * 50}ms">
+                                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br ${char.color} flex items-center justify-center text-3xl shadow-lg mb-3">
+                                    ${char.stages[0]}
+                                </div>
+                                <h3 class="font-bold text-lg mb-1">${char.name}</h3>
+                                <p class="text-xs text-slate-400 leading-relaxed line-clamp-2">${char.desc}</p>
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    ${state.selectedChar ? `
+                        <div class="mt-8 w-full max-w-md animate-pop fixed bottom-6 z-20">
+                            <div class="glass-strong p-2 rounded-2xl border border-white/20 shadow-2xl flex gap-2">
+                                <input type="text" id="petNameInput" value="${state.petName}" placeholder="Beri nama..." 
+                                    class="flex-1 p-3 bg-transparent text-lg font-bold outline-none text-white placeholder-slate-500 text-center">
+                                <button onclick="actions.confirmStart()" 
+                                    class="bg-white text-black px-8 rounded-xl font-bold hover:bg-orange-400 transition-colors shadow-lg">
+                                    MULAI
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            appContainer.innerHTML = html;
+        }
+
+        function renderDashboard() {
+            const char = CHARACTERS.find(c => c.id === state.selectedChar);
+            let stageIdx = state.xp >= 5000 ? 3 : state.xp >= 2500 ? 2 : state.xp >= 1000 ? 1 : 0;
+            const nextXp = stageIdx === 0 ? 1000 : stageIdx === 1 ? 2500 : stageIdx === 2 ? 5000 : 10000;
+            const progress = Math.min(100, (state.xp / nextXp) * 100);
+
+            const html = `
+                <!-- Navbar -->
+                <nav class="glass-strong sticky top-0 z-40 px-4 py-3 shadow-2xl">
+                    <div class="max-w-6xl mx-auto flex justify-between items-center">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${char.color} flex items-center justify-center text-xl">
+                                ${char.stages[stageIdx]}
+                            </div>
+                            <div>
+                                <h1 class="font-bold text-sm leading-none">${state.petName || char.name}</h1>
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Level ${stageIdx + 1}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center gap-4">
+                            <div class="bg-slate-800/80 px-4 py-1.5 rounded-full border border-white/10 flex items-center gap-2">
+                                <i data-lucide="zap" class="w-4 h-4 text-yellow-400 fill-current"></i>
+                                <span class="font-bold text-sm text-yellow-400">${state.xp} XP</span>
+                            </div>
+                            <button onclick="actions.resetChar()" class="p-2 hover:bg-white/10 rounded-lg transition-colors text-slate-400">
+                                <i data-lucide="log-out" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+
+                <main class="flex-1 max-w-6xl mx-auto w-full p-4 md:p-6 grid lg:grid-cols-12 gap-6 pb-24">
+                    
+                    <!-- Sidebar Area -->
+                    <aside class="lg:col-span-4 space-y-6">
+                        <!-- Progress Card -->
+                        <div class="glass p-6 rounded-3xl relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-500">
+                                <div class="text-9xl">${char.stages[stageIdx]}</div>
+                            </div>
+                            <div class="relative z-10">
+                                <h2 class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">Evolusi</h2>
+                                <div class="flex justify-between items-end mb-4">
+                                    <span class="text-3xl font-black">${Math.floor(progress)}%</span>
+                                    <span class="text-xs text-slate-500 font-bold mb-1">${state.xp}/${nextXp} XP</span>
+                                </div>
+                                <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r ${char.color}" style="width: ${progress}%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Menu -->
+                        <div class="grid grid-cols-1 gap-2">
+                            <button onclick="actions.setTab('kamus')" class="p-4 rounded-2xl flex items-center gap-4 font-bold transition-all border ${state.activeTab === 'kamus' ? 'bg-white text-slate-900' : 'glass hover:bg-white/5 border-transparent text-slate-300'}">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center ${state.activeTab === 'kamus' ? 'bg-slate-900 text-white' : 'bg-white/10'}"><i data-lucide="wrench" class="w-4 h-4"></i></div>
+                                <span>Alat Bahasa</span>
+                            </button>
+                            <button onclick="actions.setTab('materi')" class="p-4 rounded-2xl flex items-center gap-4 font-bold transition-all border ${state.activeTab === 'materi' ? 'bg-white text-slate-900' : 'glass hover:bg-white/5 border-transparent text-slate-300'}">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center ${state.activeTab === 'materi' ? 'bg-slate-900 text-white' : 'bg-white/10'}"><i data-lucide="library" class="w-4 h-4"></i></div>
+                                <span>Pustaka Materi</span>
+                            </button>
+                            <button onclick="actions.setTab('tantangan')" class="p-4 rounded-2xl flex items-center gap-4 font-bold transition-all border ${state.activeTab === 'tantangan' ? 'bg-white text-slate-900' : 'glass hover:bg-white/5 border-transparent text-slate-300'}">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center ${state.activeTab === 'tantangan' ? 'bg-slate-900 text-white' : 'bg-white/10'}"><i data-lucide="gamepad-2" class="w-4 h-4"></i></div>
+                                <span>Kuis Harian</span>
+                            </button>
+                        </div>
+                    </aside>
+
+                    <!-- Content Area -->
+                    <div class="lg:col-span-8 min-h-[500px]">
+                        ${state.activeTab === 'kamus' ? renderTools() : state.activeTab === 'materi' ? renderMaterials() : renderQuiz()}
+                    </div>
+                </main>
+            `;
+            appContainer.innerHTML = html;
+        }
+
+        function renderTools() {
+            return `
+                <div class="space-y-6 animate-pop">
+                    <!-- Sub Tabs -->
+                    <div class="flex p-1 bg-white/5 rounded-xl border border-white/10">
+                        <button onclick="actions.setSubTab('cek')" class="flex-1 py-2 rounded-lg text-sm font-bold transition-all ${state.subTabKamus === 'cek' ? 'bg-white text-black shadow-lg' : 'text-slate-400 hover:text-white'}">Cek Baku</button>
+                        <button onclick="actions.setSubTab('fix')" class="flex-1 py-2 rounded-lg text-sm font-bold transition-all ${state.subTabKamus === 'fix' ? 'bg-white text-black shadow-lg' : 'text-slate-400 hover:text-white'}">Super Editor</button>
+                        <button onclick="actions.setSubTab('spok')" class="flex-1 py-2 rounded-lg text-sm font-bold transition-all ${state.subTabKamus === 'spok' ? 'bg-white text-black shadow-lg' : 'text-slate-400 hover:text-white'}">Bedah SPOK</button>
+                    </div>
+
+                    ${state.subTabKamus === 'cek' ? `
+                        <div class="glass p-8 rounded-[2rem]">
+                            <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="search" class="text-blue-400"></i> Pencarian Kata Baku</h2>
+                            <div class="relative">
+                                <input type="text" id="kamusInput" onkeydown="if(event.key === 'Enter') actions.searchKamus()"
+                                    placeholder="Ketik kata yang ragu (cth: apotik)..." 
+                                    class="w-full pl-6 pr-32 py-5 bg-black/20 border border-white/10 rounded-2xl outline-none focus:border-blue-400 transition-all font-medium">
+                                <button onclick="actions.searchKamus()" class="absolute right-2 top-2 bottom-2 bg-blue-600 hover:bg-blue-500 text-white px-6 rounded-xl font-bold transition-colors">CARI</button>
+                            </div>
+                            <div id="kamusResult" class="mt-4"></div>
+                        </div>
+                    ` : state.subTabKamus === 'fix' ? `
+                        <div class="glass p-8 rounded-[2rem]">
+                            <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="wand-2" class="text-purple-400"></i> Editor Otomatis</h2>
+                            <p class="text-sm text-slate-400 mb-4">Memperbaiki slang, kapitalisasi, spasi tanda baca, dan efektivitas kalimat.</p>
+                            <textarea id="spellInput" placeholder="Contoh: saya pergi ke pasar,lalu membeli cabe yg sangat pedas sekali..." 
+                                class="w-full h-40 p-5 bg-black/20 border border-white/10 rounded-2xl outline-none focus:border-purple-400 resize-none mb-4 font-serif text-lg leading-relaxed"></textarea>
+                            <div class="flex gap-3">
+                                <button onclick="actions.magicFix()" class="flex-1 bg-white text-slate-900 py-4 rounded-xl font-black hover:bg-purple-50 transition-colors flex justify-center items-center gap-2">
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i> PERBAIKI SEMUA
+                                </button>
+                                <button onclick="document.getElementById('spellInput').value = ''" class="px-6 border border-white/10 rounded-xl hover:bg-white/5 transition-colors"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                            </div>
+                            <div id="spellResult" class="hidden mt-6 p-6 bg-green-500/10 border border-green-500/20 rounded-2xl">
+                                <p class="text-xs font-bold text-green-400 mb-2 uppercase tracking-wide">Hasil Suntingan:</p>
+                                <p id="spellText" class="text-xl font-serif text-green-50"></p>
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="glass p-8 rounded-[2rem]">
+                            <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="microscope" class="text-pink-400"></i> Anatomi Kalimat (S-P-O-K)</h2>
+                            <p class="text-sm text-slate-400 mb-4">Ketik kalimat sederhana untuk melihat struktur dasarnya (Eksperimental).</p>
+                            <div class="flex gap-2 mb-4">
+                                <input type="text" id="spokInput" placeholder="Ibu memasak nasi di dapur" class="flex-1 p-4 bg-black/20 border border-white/10 rounded-2xl outline-none focus:border-pink-400">
+                                <button onclick="actions.analyzeSPOK()" class="bg-pink-600 px-6 rounded-2xl font-bold">BEDAH</button>
+                            </div>
+                            <div id="spokResult" class="grid gap-2"></div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function renderMaterials() {
+            return `
+                <div class="space-y-6 animate-pop">
+                    <div class="glass p-8 rounded-[2rem] bg-gradient-to-br from-indigo-900/50 to-slate-900/50">
+                        <h2 class="text-3xl font-bold mb-2">Pustaka Belajar</h2>
+                        <p class="text-slate-400">Tingkatkan pemahamanmu dengan materi mendalam.</p>
+                    </div>
+                    
+                    <div class="grid gap-4">
+                        ${MATERIALS_DB.map(mat => `
+                            <div class="glass p-6 rounded-3xl hover:bg-white/5 transition-colors cursor-pointer group" onclick="actions.toggleMaterial('${mat.id}')">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-xs font-bold bg-white/10 px-3 py-1 rounded-full text-indigo-300 uppercase tracking-wider">${mat.category}</span>
+                                    <i data-lucide="chevron-down" class="w-5 h-5 text-slate-500 group-hover:text-white transition-transform" id="icon-${mat.id}"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2">${mat.title}</h3>
+                                <div id="content-${mat.id}" class="hidden mt-6 pt-6 border-t border-white/10 text-slate-300 leading-relaxed font-serif">
+                                    ${mat.content}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderQuiz() {
+            if (!state.quizQuestion) actions.generateQuestion();
+
+            const q = state.quizQuestion;
+            const progress = (state.dailyCount / 10) * 100;
+
+            return `
+                <div class="h-full flex flex-col animate-pop">
+                    <!-- Daily Progress Header -->
+                    <div class="mb-6 bg-slate-900/50 p-4 rounded-2xl border border-white/10">
+                        <div class="flex justify-between text-sm font-bold mb-2">
+                            <span class="text-slate-400">Target Harian</span>
+                            <span class="${state.dailyCount >= 10 ? 'text-green-400' : 'text-white'}">${state.dailyCount}/10 Soal</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-orange-400 to-pink-500 transition-all" style="width: ${progress}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass p-8 md:p-12 rounded-[2rem] text-center flex-1 flex flex-col items-center justify-center relative overflow-hidden">
+                        <!-- Difficulty Badge -->
+                        <div class="absolute top-6 right-6">
+                            ${Array(q.diff).fill('★').join('')}
+                            <span class="text-xs text-slate-500 block font-bold mt-1">TINGKAT ${q.diff}</span>
+                        </div>
+
+                        <div class="mb-8">
+                            <span class="bg-white/5 border border-white/10 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest text-slate-400">Kuis Baku / Tidak</span>
+                        </div>
+                        
+                        <h2 class="text-2xl md:text-3xl font-bold mb-8 leading-snug">
+                            Apakah penulisan kata <br>
+                            <span class="text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-300 to-amber-500 mt-4 block animate-float py-2">${q.word}</span>
+                            sudah baku?
+                        </h2>
+
+                        <div class="grid grid-cols-2 gap-4 w-full max-w-lg mb-8">
+                            <button onclick="actions.answerQuiz(true)" class="group relative p-6 bg-green-500/10 border-2 border-green-500/30 hover:bg-green-500 hover:border-green-500 rounded-2xl transition-all duration-300">
+                                <div class="text-3xl mb-2">✅</div>
+                                <div class="font-black text-lg text-green-400 group-hover:text-white">BAKU</div>
+                            </button>
+                            <button onclick="actions.answerQuiz(false)" class="group relative p-6 bg-red-500/10 border-2 border-red-500/30 hover:bg-red-500 hover:border-red-500 rounded-2xl transition-all duration-300">
+                                <div class="text-3xl mb-2">❌</div>
+                                <div class="font-black text-lg text-red-400 group-hover:text-white">TIDAK</div>
+                            </button>
+                        </div>
+                        
+                        <div id="quiz-explanation" class="hidden bg-slate-900/80 p-6 rounded-2xl max-w-lg w-full border border-white/10 animate-pop">
+                            <p class="font-bold text-lg mb-1" id="quiz-result-title"></p>
+                            <p class="text-slate-300 text-sm" id="quiz-result-desc"></p>
+                            <button onclick="actions.nextQuestion()" class="mt-4 bg-white text-black px-6 py-2 rounded-lg font-bold w-full hover:bg-slate-200">Lanjut</button>
+                        </div>
+
+                        <div id="quiz-footer" class="text-slate-500 text-sm mt-4">
+                            <span class="text-green-400 font-bold">+15 XP</span> jika benar, <span class="text-red-400 font-bold">-10 XP</span> jika salah.
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 5. ACTIONS & LOGIC ---
+
+        const actions = {
+            selectChar: (id) => {
+                state.selectedChar = id;
+                const input = document.getElementById('petNameInput');
+                if(input) input.focus();
+                renderCharSelect();
+            },
+
+            confirmStart: () => {
+                const input = document.getElementById('petNameInput');
+                const name = input.value.trim();
+                if (!name) {
+                    input.parentElement.classList.add('shake');
+                    setTimeout(() => input.parentElement.classList.remove('shake'), 500);
+                    return;
+                }
+                state.petName = name;
+                state.view = 'dashboard';
+                saveState();
+                render();
+            },
+
+            resetChar: () => {
+                if(confirm('Ganti karakter? Progress XP akan tetap tersimpan.')) {
+                    state.view = 'charSelect';
+                    state.selectedChar = null;
+                    saveState();
+                    render();
+                }
+            },
+
+            setTab: (tab) => {
+                state.activeTab = tab;
+                render();
+            },
+
+            setSubTab: (tab) => {
+                state.subTabKamus = tab;
+                render();
+            },
+
+            toggleMaterial: (id) => {
+                const content = document.getElementById(`content-${id}`);
+                const icon = document.getElementById(`icon-${id}`);
+                if (content.classList.contains('hidden')) {
+                    content.classList.remove('hidden');
+                    icon.classList.add('rotate-180');
+                } else {
+                    content.classList.add('hidden');
+                    icon.classList.remove('rotate-180');
+                }
+            },
+
+            searchKamus: () => {
+                const input = document.getElementById('kamusInput').value.toLowerCase().trim();
+                const resultDiv = document.getElementById('kamusResult');
+                if (!input) return;
+
+                let found = KBBI_DB[input];
+                let isTypo = false;
+                let correctWord = input;
+
+                if (!found) {
+                    for (let key in KBBI_DB) {
+                        if (KBBI_DB[key].typo && KBBI_DB[key].typo.includes(input)) {
+                            found = KBBI_DB[key];
+                            correctWord = key;
+                            isTypo = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (found) {
+                    resultDiv.innerHTML = `
+                        <div class="p-6 ${isTypo ? 'bg-amber-500/10 border-amber-500/30' : 'bg-green-500/10 border-green-500/30'} border rounded-2xl animate-pop">
+                            ${isTypo ? `<div class="flex items-center gap-2 text-amber-400 font-bold mb-2"><i data-lucide="alert-triangle" class="w-5 h-5"></i> <span>Tidak Baku!</span></div>` : ''}
+                            <div class="flex items-baseline justify-between mb-2">
+                                <h3 class="text-3xl font-black capitalize text-white">${correctWord}</h3>
+                                <span class="px-2 py-1 bg-white/10 rounded text-[10px] uppercase font-bold tracking-wider">${found.type}</span>
+                            </div>
+                            <p class="text-slate-300 leading-relaxed border-t border-white/10 pt-3 mt-3">${found.def}</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                } else {
+                    resultDiv.innerHTML = `<div class="p-6 bg-red-500/10 border border-red-500/20 rounded-2xl text-center animate-pop"><p class="text-red-300 font-medium">Kata tidak ditemukan.</p></div>`;
+                }
+            },
+
+            magicFix: () => {
+                let text = document.getElementById('spellInput').value;
+                if (!text.trim()) return;
+
+                // 1. Slang
+                for (let slang in SLANG_DB) {
+                    text = text.replace(new RegExp(`\\b${slang}\\b`, 'gi'), SLANG_DB[slang]);
+                }
+
+                // 2. Typos (KBBI)
+                for (let baku in KBBI_DB) {
+                    const typos = KBBI_DB[baku].typo;
+                    if (typos) typos.forEach(t => text = text.replace(new RegExp(`\\b${t}\\b`, 'gi'), baku));
+                }
+
+                // 3. Punctuation Spacing (Fix "kata,kata" to "kata, kata")
+                text = text.replace(/([.,!?;:])(?=[^\s])/g, '$1 ');
+                // Remove space before punctuation
+                text = text.replace(/\s+([.,!?;:])/g, '$1');
+
+                // 4. Ineffective Words
+                text = text.replace(/\bagar supaya\b/gi, 'agar');
+                text = text.replace(/\bsangat\s+(\w+)\s+sekali\b/gi, 'sangat $1');
+                text = text.replace(/\bpara\s+hadirin\b/gi, 'hadirin');
+                text = text.replace(/\bnaik\s+ke\s+atas\b/gi, 'naik');
+                text = text.replace(/\bturun\s+ke\s+bawah\b/gi, 'turun');
+
+                // 5. Capitalization (Start of sentence)
+                text = text.replace(/(^\s*\w|[.!?]\s*\w)/g, c => c.toUpperCase());
+                
+                // Capitalize "Saya"
+                text = text.replace(/\bsaya\b/g, 'Saya');
+
+                const resDiv = document.getElementById('spellResult');
+                document.getElementById('spellText').innerText = text;
+                resDiv.classList.remove('hidden');
+                resDiv.classList.add('animate-pop');
+            },
+
+            analyzeSPOK: () => {
+                const input = document.getElementById('spokInput').value.trim();
+                const resDiv = document.getElementById('spokResult');
+                if(!input) return;
+
+                // Simple Heuristic Tokenizer
+                const words = input.split(' ');
+                let html = '';
+                
+                // Very basic estimation logic
+                let foundS = false;
+                let foundP = false;
+
+                words.forEach((word, idx) => {
+                    let label = '?';
+                    let color = 'bg-slate-700';
+                    const lower = word.toLowerCase();
+
+                    // Check for Keterangan/Pelengkap indicators
+                    if (['di', 'ke', 'dari', 'pada', 'dalam', 'kemarin', 'besok'].includes(lower)) {
+                        label = 'K / Pel';
+                        color = 'bg-green-600';
+                        foundP = true; // Assume after P comes K usually
+                    } 
+                    // Assume first noun-like word is Subject
+                    else if (!foundS && idx === 0) {
+                        label = 'S';
+                        color = 'bg-blue-600';
+                        foundS = true;
+                    }
+                    // Assume next word is Predicate
+                    else if (foundS && !foundP) {
+                        label = 'P';
+                        color = 'bg-red-600';
+                        foundP = true;
+                    }
+                    // If we have S and P, assume Object
+                    else if (foundS && foundP && label === '?') {
+                        label = 'O';
+                        color = 'bg-yellow-600';
+                    }
+
+                    html += `
+                        <div class="flex items-center justify-between p-3 bg-white/5 rounded-xl border border-white/5">
+                            <span class="font-serif text-lg">${word}</span>
+                            <span class="${color} px-3 py-1 rounded-lg text-xs font-bold">${label}</span>
+                        </div>
+                    `;
+                });
+
+                resDiv.innerHTML = html;
+            },
+
+            generateQuestion: () => {
+                const keys = Object.keys(KBBI_DB);
+                
+                // Simple difficulty logic: filter keys by length or manually set difficulty
+                // Here we just pick random but you could use KBBI_DB[k].difficulty to filter
+                
+                const randomKey = keys[Math.floor(Math.random() * keys.length)];
+                const data = KBBI_DB[randomKey];
+                
+                const isCorrectCase = Math.random() > 0.5;
+                const questionWord = isCorrectCase ? randomKey : data.typo[0];
+                
+                state.quizQuestion = {
+                    word: questionWord,
+                    isBaku: isCorrectCase,
+                    correctWord: randomKey,
+                    diff: data.difficulty || 1,
+                    explanation: data.def
+                };
+            },
+
+            answerQuiz: (userAnswerIsBaku) => {
+                const q = state.quizQuestion;
+                if (!q || document.getElementById('quiz-explanation').style.display === 'block') return;
+
+                const isCorrect = (q.isBaku === userAnswerIsBaku);
+                const titleEl = document.getElementById('quiz-result-title');
+                const descEl = document.getElementById('quiz-result-desc');
+                const explDiv = document.getElementById('quiz-explanation');
+                const footer = document.getElementById('quiz-footer');
+
+                footer.classList.add('hidden');
+                explDiv.classList.remove('hidden');
+
+                if (isCorrect) {
+                    titleEl.innerText = "Benar! 🎉";
+                    titleEl.className = "font-bold text-xl text-green-400 mb-1";
+                    descEl.innerHTML = `<strong>${q.correctWord}</strong> adalah bentuk baku.<br>Arti: ${q.explanation}`;
+                    actions.addXp(15);
+                } else {
+                    titleEl.innerText = "Kurang Tepat 😅";
+                    titleEl.className = "font-bold text-xl text-red-400 mb-1";
+                    descEl.innerHTML = `Yang baku adalah <strong>${q.correctWord}</strong>.<br>Arti: ${q.explanation}`;
+                    actions.addXp(-10); // Penalty
+                }
+
+                state.dailyCount++;
+                saveState();
+            },
+
+            nextQuestion: () => {
+                state.quizQuestion = null;
+                render();
+            },
+
+            addXp: (amount) => {
+                state.xp = Math.max(0, state.xp + amount);
+                saveState();
+                // Render handled by nextQuestion usually, but if updated live:
+                // render(); // Don't full render to avoid UI jump, state saved.
+            }
+        };
+
+        // Initial Render
+        render();
+
+    </script>
+</body>
+</html>
